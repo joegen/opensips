@@ -500,6 +500,167 @@ ruri_del_param("user");
 ```
 
 
+#### Contact parameter editing
+
+
+The *contact_\*_param* and *contact_\*_hdr_param* families add, edit, remove and test parameters on a *Contact* header, without ever touching the "user@host:port" part of the contact URI (the side-effect-free alternative to *fix_nated_contact()*). They are the Contact-side counterparts of the *ruri_\*_param* functions.
+
+
+There are two distinct parameter namespaces, edited by two families:
+
+
+- *URI parameters* - inside the contact URI, before the closing ">" - are edited by *contact_has_param*, *contact_add_param*, *contact_del_param* and *contact_set_param*.
+- *header-field parameters* - after the ">" (e.g. "q", "expires", "+sip.instance", "reg-id") - are edited by *contact_has_hdr_param*, *contact_add_hdr_param*, *contact_del_hdr_param* and *contact_set_hdr_param*.
+
+
+All functions take an optional *index* (0-based, default 0 = the top contact) selecting which contact to act on when the message carries several; "Contact: \*" contacts occupy no index slot. They may be called from REQUEST_ROUTE, ONREPLY_ROUTE, BRANCH_ROUTE and LOCAL_ROUTE.
+
+
+**Important:** these functions edit the *forwarded* message only. They do *not* modify a saved usrloc binding, and they take effect only on forwarded (relayed) replies, never on a reply the server generates locally. A one-time warning is logged if they are used on a REGISTER in the main request route.
+
+
+**Warning:** editing a *URI* parameter changes Contact URI identity under RFC 3261 section 19.1.4, which can break binding match / de-registration; a one-time warning is logged for the well-known URI params (transport, ttl, maddr, method, user, lr, gr, ob, comp). The header-param family rejects the registrar-assigned "pub-gruu"/"temp-gruu" (RFC 5627) and warns on the other recognised standardised params (expires, q, +sip.instance, reg-id, methods, received).
+
+
+v1 limitations: parameter values are not %HH-escaped; a header-param value containing a double-quote, backslash, CR or LF is rejected (it cannot be safely represented as an OpenSIPS quoted-string); deletion removes the first matching occurrence.
+
+
+#### contact_has_param(name[,value[,index]])
+
+
+Test whether the selected Contact URI carries a URI parameter *name*. With *value*, requires a case-sensitive value match; without it, matches the parameter regardless of value. Parameter names match case-insensitively. Returns **1** if found, **-1** otherwise. Read-only.
+
+
+This function can be used from REQUEST_ROUTE,
+ONREPLY_ROUTE, BRANCH_ROUTE and LOCAL_ROUTE.
+
+
+```opensips title="contact_has_param usage"
+...
+if (contact_has_param("transport","tcp")) { ... }
+...
+```
+
+
+#### contact_add_param(param[,index])
+
+
+Append a URI parameter ("name" or "name=value") inside the selected Contact URI. A bare addr-spec contact is automatically wrapped in "<...>" first (so the new parameter stays a URI parameter). Returns **1**/**-1**.
+
+
+This function can be used from REQUEST_ROUTE,
+ONREPLY_ROUTE, BRANCH_ROUTE and LOCAL_ROUTE.
+
+
+```opensips title="contact_add_param usage"
+...
+contact_add_param("x-dm=$fd");
+...
+```
+
+
+#### contact_del_param(name[,index])
+
+
+Remove the first URI parameter named *name* (and its leading ";") from the selected Contact URI. Returns **1**/**-1**.
+
+
+This function can be used from REQUEST_ROUTE,
+ONREPLY_ROUTE, BRANCH_ROUTE and LOCAL_ROUTE.
+
+
+```opensips title="contact_del_param usage"
+...
+contact_del_param("x-dm");
+...
+```
+
+
+#### contact_set_param(name,value[,index])
+
+
+Set URI parameter *name* to *value* in the selected Contact URI, replacing an existing value or appending it if absent (upsert). Returns **1**/**-1**.
+
+
+This function can be used from REQUEST_ROUTE,
+ONREPLY_ROUTE, BRANCH_ROUTE and LOCAL_ROUTE.
+
+
+```opensips title="contact_set_param usage"
+...
+contact_set_param("x-dm","gw1");
+...
+```
+
+
+#### contact_has_hdr_param(name[,value[,index]])
+
+
+Like *contact_has_param* but tests a Contact *header-field* parameter (after the ">"), e.g. "q", "expires", "+sip.instance", "reg-id". Read-only.
+
+
+This function can be used from REQUEST_ROUTE,
+ONREPLY_ROUTE, BRANCH_ROUTE and LOCAL_ROUTE.
+
+
+```opensips title="contact_has_hdr_param usage"
+...
+if (contact_has_hdr_param("+sip.instance")) { ... }
+...
+```
+
+
+#### contact_add_hdr_param(param[,index])
+
+
+Append a Contact header-field parameter ("name" or "name=value") after the ">". The value is the literal (unquoted) value; it is automatically quoted on the wire when it contains non-token characters. Returns **1**/**-1**.
+
+
+This function can be used from REQUEST_ROUTE,
+ONREPLY_ROUTE, BRANCH_ROUTE and LOCAL_ROUTE.
+
+
+```opensips title="contact_add_hdr_param usage"
+...
+contact_add_hdr_param("x-tag=$avp(t)");
+...
+```
+
+
+#### contact_del_hdr_param(name[,index])
+
+
+Remove the first Contact header-field parameter named *name*. Returns **1**/**-1**.
+
+
+This function can be used from REQUEST_ROUTE,
+ONREPLY_ROUTE, BRANCH_ROUTE and LOCAL_ROUTE.
+
+
+```opensips title="contact_del_hdr_param usage"
+...
+contact_del_hdr_param("expires");
+...
+```
+
+
+#### contact_set_hdr_param(name,value[,index])
+
+
+Upsert a Contact header-field parameter (replace or append). The value is the literal (unquoted) value and is quoted automatically when needed. Returns **1**/**-1**.
+
+
+This function can be used from REQUEST_ROUTE,
+ONREPLY_ROUTE, BRANCH_ROUTE and LOCAL_ROUTE.
+
+
+```opensips title="contact_set_hdr_param usage"
+...
+contact_set_hdr_param("expires","60");
+...
+```
+
+
 #### ruri_tel2sip()
 
 
