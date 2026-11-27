@@ -293,9 +293,6 @@ ok:
  *
  * Tracker: coding_trackers tasks/opensips/ongoing/2026-06-18-1_contact-param-editing_P2.json
  * Architecture: architecture/opensips/contact_param_editing.json
- *
- * NOTE: task-1.0 build/compile gate — these are STUBS (return -1) so the
- * module registers and links cleanly before the per-phase logic lands.
  */
 
 /* ---- Phase-1 shared helpers ---- */
