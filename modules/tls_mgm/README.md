@@ -428,6 +428,39 @@ modparam("tls_mgm", "crl_check_all", "[dom]1")
 ```
 
 
+#### client_cert_purpose_check (integer)
+
+
+Controls how a server domain treats a client certificate that does
+not include the TLS client authentication purpose (the clientAuth
+extended key usage). Public CAs such as Let's Encrypt no longer issue
+certificates with this purpose.
+
+
+With 0, a server domain that verifies client certificates (verify_cert)
+accepts such a certificate. Only this one check is skipped: the
+certificate chain, trust, validity dates and signatures are still
+checked. Each accepted certificate is logged at NOTICE level.
+
+
+With 1, such a certificate is refused, as in upstream OpenSIPS.
+
+
+The setting applies to all server domains. Client domains are not
+affected.
+
+
+*Default value is 0.*
+
+
+```opensips title="Set client_cert_purpose_check parameter"
+...
+modparam("tls_mgm", "client_cert_purpose_check", 1)
+...
+				
+```
+
+
 #### ciphers_list ([domain]\(string\))
 
 

@@ -186,6 +186,8 @@ static int get_openssl_verify_mode(struct tls_domain *d)
 int verify_callback(int pre_verify_ok, X509_STORE_CTX *ctx) {
 	char buf[256];
 	X509 *cert;
+	SSL *ssl;
+	struct tls_domain *dom;
 	int depth, err;
 
 	depth = X509_STORE_CTX_get_error_depth(ctx);
@@ -205,6 +207,19 @@ int verify_callback(int pre_verify_ok, X509_STORE_CTX *ctx) {
 		LM_NOTICE("issuer  = %s\n", buf);
 
 		LM_NOTICE("verify error: %s [error=%d]\n", X509_verify_cert_error_string(err), err);
+
+		if (err == X509_V_ERR_INVALID_PURPOSE) {
+			ssl = X509_STORE_CTX_get_ex_data(ctx,
+				SSL_get_ex_data_X509_STORE_CTX_idx());
+			dom = ssl ? SSL_get_ex_data(ssl, SSL_EX_DOM_IDX) : NULL;
+			if (dom && (dom->flags & DOM_FLAG_SRV) &&
+					!dom->client_cert_purpose_check) {
+				LM_NOTICE("depth = %d, accepting a client certificate without "
+					"the TLS client authentication purpose "
+					"(client_cert_purpose_check is 0)\n", depth);
+				return 1;
+			}
+		}
 	}
 
 	return pre_verify_ok;

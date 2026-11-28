@@ -134,6 +134,8 @@ static int get_wolfssl_verify_mode(struct tls_domain *d)
 static int verify_callback(int pre_verify_ok, WOLFSSL_X509_STORE_CTX *ctx) {
 	char buf[256];
 	WOLFSSL_X509 *cert;
+	WOLFSSL *ssl;
+	struct tls_domain *dom;
 	int depth, err;
 
 	depth = wolfSSL_X509_STORE_CTX_get_error_depth(ctx);
@@ -156,6 +158,21 @@ static int verify_callback(int pre_verify_ok, WOLFSSL_X509_STORE_CTX *ctx) {
 
 		LM_NOTICE("verify error: %s [error=%d]\n",
 			wolfSSL_X509_verify_cert_error_string(err), err);
+
+		/* wolfSSL reports a missing client authentication purpose as
+		 * EXTKEYUSE_AUTH_E (internal.c, ProcessPeerCerts) */
+		if (err == EXTKEYUSE_AUTH_E) {
+			ssl = wolfSSL_X509_STORE_CTX_get_ex_data(ctx,
+				wolfSSL_get_ex_data_X509_STORE_CTX_idx());
+			dom = ssl ? wolfSSL_get_ex_data(ssl, SSL_EX_DOM_IDX) : NULL;
+			if (dom && (dom->flags & DOM_FLAG_SRV) &&
+					!dom->client_cert_purpose_check) {
+				LM_NOTICE("depth = %d, accepting a client certificate without "
+					"the TLS client authentication purpose "
+					"(client_cert_purpose_check is 0)\n", depth);
+				return 1;
+			}
+		}
 	}
 
 	return pre_verify_ok;

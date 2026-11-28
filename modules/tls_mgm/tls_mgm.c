@@ -96,6 +96,11 @@ struct wolfssl_binds wolfssl_api;
 
 enum os_tls_library tls_library;
 
+/* 0: a server domain accepts a client certificate that lacks the TLS
+ * client authentication purpose (extended key usage); 1: such a
+ * certificate is refused */
+static int client_cert_purpose_check = 0;
+
 static char *tls_domain_avp = NULL;
 static char *sip_domain_avp = NULL;
 
@@ -129,6 +134,7 @@ static const param_export_t params[] = {
 	{ "certificate",   STR_PARAM|USE_FUNC_PARAM,  (void*)tlsp_set_certificate},
 	{ "private_key",   STR_PARAM|USE_FUNC_PARAM,  (void*)tlsp_set_pk         },
 	{ "crl_check_all", STR_PARAM|USE_FUNC_PARAM,  (void*)tlsp_set_crl_check  },
+	{ "client_cert_purpose_check", INT_PARAM, &client_cert_purpose_check },
 	{ "crl_dir",       STR_PARAM|USE_FUNC_PARAM,  (void*)tlsp_set_crldir     },
 	{ "ca_list",       STR_PARAM|USE_FUNC_PARAM,  (void*)tlsp_set_calist     },
 	{ "ca_dir",        STR_PARAM|USE_FUNC_PARAM,  (void*)tlsp_set_cadir      },
@@ -619,6 +625,8 @@ static int init_tls_dom(struct tls_domain *d)
 
 	LM_INFO("Processing TLS domain '%.*s'\n",
 			d->name.len, ZSW(d->name.s));
+
+	d->client_cert_purpose_check = client_cert_purpose_check;
 
 	if (!d->dh_param.s) {
 		init_flags |= TLS_DOM_DH_FILE_FL;

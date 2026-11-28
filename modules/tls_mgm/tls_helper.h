@@ -88,6 +88,7 @@ struct tls_domain {
 	int verify_cert;
 	int require_client_cert;
 	int crl_check_all;
+	int client_cert_purpose_check;
 	str cert;
 	str pkey;
 	char *crl_directory;
