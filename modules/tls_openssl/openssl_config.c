@@ -217,6 +217,7 @@ int verify_callback(int pre_verify_ok, X509_STORE_CTX *ctx) {
 				LM_NOTICE("depth = %d, accepting a client certificate without "
 					"the TLS client authentication purpose "
 					"(client_cert_purpose_check is 0)\n", depth);
+				X509_STORE_CTX_set_error(ctx, X509_V_OK);
 				return 1;
 			}
 		}
